@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on 
 
 ### Added
 
+- **Item notes.** `get_basket` now returns each item's note, the free text the Migros app shows under it (such as "200g"), and its name. `add_to_basket` and `update_basket_quantity` take an optional `note`. Leaving it out keeps the item's note, and `""` clears it.
+- `update_basket_quantity` and `remove_from_basket` take the item's `type` from `get_basket`. Before, they always sent `PRODUCT`, so they couldn't change generic entries such as "Milk" (`CATEGORISED_TERM`).
 - A `LICENSE` file with the MIT license text. The package already said MIT; now the license itself ships with it, in the npm package and the Claude Desktop installer.
 
 ## [0.5.1] - 2026-11-08

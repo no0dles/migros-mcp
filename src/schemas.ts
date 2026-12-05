@@ -88,17 +88,32 @@ export const AddToBasketSchema = z.object({
     .min(1)
     .optional()
     .describe("Target quantity. Defaults to 1. REPLACES existing quantity, not increment."),
+  note: z
+    .string()
+    .optional()
+    .describe("Optional note shown under the item in the Migros app, e.g. '200g' or 'for the risotto'. Omit to keep the item's note."),
   shoppingListId: z.number().optional().describe("Optional list ID from get_shopping_lists; omit to use the first list."),
 });
 
+const ItemTypeSchema = z
+  .string()
+  .optional()
+  .describe("The item's type from get_basket. Defaults to PRODUCT; pass it for other items such as CATEGORISED_TERM.");
+
 export const UpdateBasketQuantitySchema = z.object({
-  productId: z.string().describe("Product UID."),
+  productId: z.string().describe("Product UID, or the item's productId from get_basket."),
   quantity: z.number().int().min(0).describe("Exact target quantity. 0 removes the item."),
+  type: ItemTypeSchema,
+  note: z
+    .string()
+    .optional()
+    .describe("Optional new note for the item, e.g. '200g'. Omit to keep the note, '' clears it."),
   shoppingListId: z.number().optional(),
 });
 
 export const RemoveFromBasketSchema = z.object({
-  productId: z.string().describe("Product UID to remove from the basket."),
+  productId: z.string().describe("Product UID, or the item's productId from get_basket."),
+  type: ItemTypeSchema,
   shoppingListId: z.number().optional(),
 });
 

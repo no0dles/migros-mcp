@@ -97,14 +97,17 @@ export async function getShoppingLists(): Promise<string> {
 /**
  * Format a basket response into the same flat shape get_basket returns.
  * Used by both reads and writes since the v3/items endpoint returns the
- * full updated basket on each call.
+ * full updated basket on each call. An item's note (the free text the Migros
+ * app shows under it, such as "200g") is left out when it is empty.
  */
-function formatBasket(data: BasketResponse): string {
+export function formatBasket(data: BasketResponse): string {
   const items = (data.categories ?? []).flatMap((c) =>
     (c.items ?? []).map((i) => ({
       productId: i.id,
       type: i.type,
+      name: i.name,
       quantity: i.quantity,
+      ...(i.note ? { note: i.note } : {}),
       availability: i.ecomProductAvailability,
       categoryId: c.id,
     }))
@@ -124,7 +127,9 @@ function formatBasket(data: BasketResponse): string {
       items,
       hint:
         items.length > 0
-          ? "Use get_product_details with productId to fetch each item's name, price, and other info."
+          ? "Use get_product_details with productId to fetch price and other info of items of type PRODUCT. " +
+            "Items of other types (such as CATEGORISED_TERM, a generic entry like 'Milk') are not products: " +
+            "pass their type to update_basket_quantity and remove_from_basket."
           : "Basket is empty.",
     },
     null,
@@ -134,8 +139,7 @@ function formatBasket(data: BasketResponse): string {
 
 /**
  * Fetch the contents of a shopping list (basket). Returns a flat summary of
- * items + totals. Product names are not returned by this endpoint — call
- * get_product_details with the returned ids to enrich.
+ * items + totals, with each item's name and note.
  */
 export async function getBasket(args: { shoppingListId?: number } = {}): Promise<string> {
   const shoppingListId = await resolveShoppingListId(args.shoppingListId);
@@ -148,6 +152,26 @@ export async function getBasket(args: { shoppingListId?: number } = {}): Promise
   return formatBasket(data);
 }
 
+interface ItemOptions {
+  /** The item's type from get_basket. Defaults to PRODUCT. */
+  type?: string;
+  /** New note. Omitted: Migros keeps the item's note. "": clears it. */
+  note?: string;
+}
+
+/**
+ * The item the v3/items endpoint takes. It only touches the note when the
+ * request carries one, so the note is sent only when the caller gives one.
+ */
+export function basketItem(productId: string, quantity: number, opts: ItemOptions = {}) {
+  return {
+    id: productId,
+    quantity,
+    type: opts.type ?? "PRODUCT",
+    ...(opts.note !== undefined ? { note: opts.note } : {}),
+  };
+}
+
 /**
  * Set an item's quantity in the basket. The Migros endpoint is upsert-with-
  * target-quantity semantics: quantity=0 removes, quantity=N replaces (not
@@ -156,7 +180,8 @@ export async function getBasket(args: { shoppingListId?: number } = {}): Promise
 async function setItemQuantity(
   productId: string,
   quantity: number,
-  shoppingListId?: number
+  shoppingListId?: number,
+  opts: ItemOptions = {}
 ): Promise<string> {
   const listId = await resolveShoppingListId(shoppingListId);
   const data = (await api(
@@ -164,7 +189,7 @@ async function setItemQuantity(
     "/shopping-list/public/v3/items",
     {
       shoppingListId: listId,
-      items: [{ id: productId, quantity, type: "PRODUCT" }],
+      items: [basketItem(productId, quantity, opts)],
     },
     { creds: credsFromEnv() }
   )) as BasketResponse;
@@ -180,29 +205,36 @@ async function setItemQuantity(
 export async function addToBasket(args: {
   productId: string;
   quantity?: number;
+  note?: string;
   shoppingListId?: number;
 }): Promise<string> {
   const qty = args.quantity ?? 1;
   if (qty < 1) throw new Error("quantity must be >= 1 for add_to_basket; use remove_from_basket to delete");
-  return setItemQuantity(args.productId, qty, args.shoppingListId);
+  return setItemQuantity(args.productId, qty, args.shoppingListId, { note: args.note });
 }
 
-/** Set an item's exact target quantity. */
+/** Set an item's exact target quantity, and optionally its note. */
 export async function updateBasketQuantity(args: {
   productId: string;
   quantity: number;
+  type?: string;
+  note?: string;
   shoppingListId?: number;
 }): Promise<string> {
   if (args.quantity < 0) throw new Error("quantity must be >= 0");
-  return setItemQuantity(args.productId, args.quantity, args.shoppingListId);
+  return setItemQuantity(args.productId, args.quantity, args.shoppingListId, {
+    type: args.type,
+    note: args.note,
+  });
 }
 
 /** Remove an item entirely (quantity 0). */
 export async function removeFromBasket(args: {
   productId: string;
+  type?: string;
   shoppingListId?: number;
 }): Promise<string> {
-  return setItemQuantity(args.productId, 0, args.shoppingListId);
+  return setItemQuantity(args.productId, 0, args.shoppingListId, { type: args.type });
 }
 
 /**

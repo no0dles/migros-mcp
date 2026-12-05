@@ -169,9 +169,9 @@ These are what Claude calls behind the scenes. You don't need them to use it.
 | `get_profile` | Your name, email and language. |
 | `get_addresses` | Your saved delivery and billing addresses. |
 | `get_shopping_lists` | Your shopping lists by name, for people with more than one. |
-| `get_basket` | What's in your basket. |
-| `add_to_basket` | Add a product (1 by default). |
-| `update_basket_quantity` | Set how many of an item you want (0 removes it). |
+| `get_basket` | What's in your basket, with each item's name and note. |
+| `add_to_basket` | Add a product (1 by default), optionally with a note such as "200g". |
+| `update_basket_quantity` | Set how many of an item you want (0 removes it), and its note. |
 | `remove_from_basket` | Remove an item. |
 | `get_orders` | Your online orders, page by page, filterable by status. |
 | `get_order_details` | One order in full. |

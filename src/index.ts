@@ -120,19 +120,19 @@ register(server, "get_shopping_lists",
   {}, () => getShoppingLists());
 
 register(server, "get_basket",
-  "Fetch the items currently in the user's shopping basket (Migros calls this a shopping list). Returns product IDs and quantities; use get_product_details to enrich. If the user has several lists, use get_shopping_lists and pass shoppingListId. Requires authentication.",
+  "Fetch the items currently in the user's shopping basket (Migros calls this a shopping list). Returns each item's productId, type, name, quantity and note (the free text the Migros app shows under it, e.g. '200g'); use get_product_details for prices. If the user has several lists, use get_shopping_lists and pass shoppingListId. Requires authentication.",
   GetBasketSchema.shape, (args) => getBasket(args));
 
 register(server, "add_to_basket",
-  "Add a product to the user's basket (or set its quantity if already present). The underlying API is upsert-to-target, not increment. Returns the updated basket. Requires authentication.",
+  "Add a product to the user's basket (or set its quantity if already present), optionally with a note. The underlying API is upsert-to-target, not increment. Returns the updated basket. Requires authentication.",
   AddToBasketSchema.shape, (args) => addToBasket(args));
 
 register(server, "update_basket_quantity",
-  "Set an item's exact quantity in the basket. quantity=0 removes the item. Returns the updated basket. Requires authentication.",
+  "Set an item's exact quantity in the basket, and optionally its note. To change only the note, pass the current quantity. quantity=0 removes the item. Pass the item's type from get_basket unless it is PRODUCT. Returns the updated basket. Requires authentication.",
   UpdateBasketQuantitySchema.shape, (args) => updateBasketQuantity(args));
 
 register(server, "remove_from_basket",
-  "Remove a product from the user's basket. Returns the updated basket. Requires authentication.",
+  "Remove an item from the user's basket. Pass the item's type from get_basket unless it is PRODUCT. Returns the updated basket. Requires authentication.",
   RemoveFromBasketSchema.shape, (args) => removeFromBasket(args));
 
 // --- Authenticated: orders ---
